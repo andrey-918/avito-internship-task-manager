@@ -3,56 +3,31 @@ package main
 import (
 	"log"
 	"net/http"
-	
-	"github.com/gin-gonic/gin"
+	"os"
+
+	"task-manager/database"
+	"task-manager/handlers"
+	"github.com/gorilla/mux"
+	"github.com/joho/godotenv"
 )
 
 func main() {
-	router := gin.Default()
-	
-	// Группируем API routes
-	api := router.Group("/api/v1")
-	{
-		api.GET("/health", healthCheck)
-		api.GET("/tasks", getTasks)
-		api.POST("/tasks", createTask)
-		api.GET("/tasks/:id", getTaskByID)
-		api.PUT("/tasks/:id", updateTask)
-		api.DELETE("/tasks/:id", deleteTask)
+	_ = godotenv.Load("../.env")
+	database.Init()
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
 	}
-	
-	log.Println("Server starting on :8080")
-	router.Run(":8080")
-}
 
-func healthCheck(c *gin.Context) {
-	c.JSON(http.StatusOK, gin.H{
-		"status":    "ok",
-		"service":   "Task Manager API",
-		"version":   "1.0",
-	})
-}
+	r := mux.NewRouter()
+	r.HandleFunc("/api/tasks", handlers.GetTasksHandler).Methods("GET")
+	r.HandleFunc("/api/tasks", handlers.CreateTaskHandler).Methods("POST")
+	r.HandleFunc("/api/tasks/{id}", handlers.GetTaskHandler).Methods("GET")
+	r.HandleFunc("/api/tasks/{id}", handlers.UpdateTaskHandler).Methods("PUT")
+	r.HandleFunc("/api/tasks/{id}", handlers.DeleteTaskHandler).Methods("DELETE")
 
-// Заглушки для обработчиков
-func getTasks(c *gin.Context) {
-	c.JSON(http.StatusOK, gin.H{"message": "Get all tasks - TODO"})
-}
-
-func createTask(c *gin.Context) {
-	c.JSON(http.StatusOK, gin.H{"message": "Create task - TODO"})
-}
-
-func getTaskByID(c *gin.Context) {
-	id := c.Param("id")
-	c.JSON(http.StatusOK, gin.H{"message": "Get task " + id + " - TODO"})
-}
-
-func updateTask(c *gin.Context) {
-	id := c.Param("id")
-	c.JSON(http.StatusOK, gin.H{"message": "Update task " + id + " - TODO"})
-}
-
-func deleteTask(c *gin.Context) {
-	id := c.Param("id")
-	c.JSON(http.StatusOK, gin.H{"message": "Delete task " + id + " - TODO"})
+	log.Printf("Server started at :%s", port)
+	if err := http.ListenAndServe(":"+port, r); err != nil {
+		log.Fatalf("Connection failed: %v", err)
+	}
 }
