@@ -31,10 +31,14 @@ func CreateTaskHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Failed to create task", http.StatusInternalServerError)
 		return
 	}
-	task.ID = id
+	createdTask, err := models.GetTaskByID(id)
+	if err != nil { 
+		http.Error(w, "Failed to fetch created task", http.StatusInternalServerError)
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(task)
+	json.NewEncoder(w).Encode(createdTask)
 }
 
 func GetTaskHandler(w http.ResponseWriter, r *http.Request) {

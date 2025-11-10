@@ -7,6 +7,7 @@ import (
 
 	"task-manager/database"
 	"task-manager/handlers"
+
 	"github.com/gorilla/mux"
 	"github.com/joho/godotenv"
 )
@@ -20,11 +21,28 @@ func main() {
 	}
 
 	r := mux.NewRouter()
-	r.HandleFunc("/api/tasks", handlers.GetTasksHandler).Methods("GET")
-	r.HandleFunc("/api/tasks", handlers.CreateTaskHandler).Methods("POST")
-	r.HandleFunc("/api/tasks/{id}", handlers.GetTaskHandler).Methods("GET")
-	r.HandleFunc("/api/tasks/{id}", handlers.UpdateTaskHandler).Methods("PUT")
-	r.HandleFunc("/api/tasks/{id}", handlers.DeleteTaskHandler).Methods("DELETE")
+
+	// CORS middleware
+	r.Use(func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Access-Control-Allow-Origin", "*")
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+			w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+
+			if r.Method == "OPTIONS" {
+				w.WriteHeader(http.StatusOK)
+				return
+			}
+
+			next.ServeHTTP(w, r)
+		})
+	})
+
+	r.HandleFunc("/api/tasks", handlers.GetTasksHandler).Methods("GET", "OPTIONS")
+	r.HandleFunc("/api/tasks", handlers.CreateTaskHandler).Methods("POST", "OPTIONS")
+	r.HandleFunc("/api/tasks/{id}", handlers.GetTaskHandler).Methods("GET", "OPTIONS")
+	r.HandleFunc("/api/tasks/{id}", handlers.UpdateTaskHandler).Methods("PUT", "OPTIONS")
+	r.HandleFunc("/api/tasks/{id}", handlers.DeleteTaskHandler).Methods("DELETE", "OPTIONS")
 
 	log.Printf("Server started at :%s", port)
 	if err := http.ListenAndServe(":"+port, r); err != nil {
